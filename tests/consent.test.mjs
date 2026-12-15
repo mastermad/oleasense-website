@@ -56,6 +56,20 @@ const fakeWin = ({ categories, storage = memoryStorage(), withManage = true } = 
 };
 const byId = (win, id) => win.document.getElementById(id);
 
+test("US-1137 : politique publique cohérente avec l'application RGPD", () => {
+  const policy = read('politique-confidentialite.html');
+  assert.match(policy, /Données collectées, finalités et inventaire/);
+  assert.match(policy, /Compte/);
+  assert.match(policy, /Préférences/);
+  assert.match(policy, /Données de terrain/);
+  assert.match(policy, /Audit de sécurité/);
+  const normalizedPolicy = policy.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(normalizedPolicy, /exporter vos données personnelles en JSON/);
+  assert.match(normalizedPolicy, /gel de conservation/);
+  assert.match(policy, /Cookies et traceurs/);
+  assert.doesNotMatch(policy, /aucune donnée fictive/i);
+});
+
 test('CA1 : TTL de 180 jours et clé de stockage', () => {
   assert.equal(consent.CONSENT_TTL_DAYS, 180);
   assert.equal(consent.CONSENT_KEY, 'oleasense_consent');

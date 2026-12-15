@@ -20,6 +20,17 @@ const target = (page, value) => {
   return path.startsWith('/') ? join(root, path) : resolve(dirname(page), path);
 };
 
+test('US-1168 : politique de confidentialité décrit l’inventaire, les durées et les sous-traitants', () => {
+  const html = readDoc('politique-confidentialite.html');
+  assert.match(html, /Données collectées, finalités et inventaire/);
+  assert.match(html, /Durées de conservation/);
+  assert.match(html, /Destinataires et hébergement/);
+  assert.match(html, /exporter vos données personnelles[\s\S]*en JSON/i);
+  assert.match(html, /gel de conservation/i);
+  assert.match(html, /hébergeur technique/i);
+  assert.match(html, /suppression[\s\S]*compte/i);
+});
+
 test('le site contient au moins une page', () => {
   assert.ok(pages.length > 0);
   assert.ok(existsSync(join(root, 'index.html')));
