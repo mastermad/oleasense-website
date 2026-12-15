@@ -1,0 +1,22 @@
+{
+  "brand": {
+    "name": "OleaSense",
+    "signature": "SPECTRAL INTELLIGENCE",
+    "typography": {
+      "primaryFont": "Montserrat",
+      "fallback": "sans-serif"
+    }
+  },
+  "colors": {
+    "deepGreen": "#123D2E",
+    "veryDeepGreen": "#0B2A20",
+    "olive": "#6F963F",
+    "spectralGreen": "#079A79",
+    "petrolBlue": "#087C91",
+    "softGold": "#D9AA36",
+    "creamBackground": "#FAF9F5"
+  },
+  "gradients": {
+    "spectral": "linear-gradient(90deg, #123D2E 0%, #079A79 35%, #087C91 65%, #D9AA36 100%)"
+  }
+}
