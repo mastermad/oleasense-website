@@ -6,7 +6,10 @@
   <title>OleaSense — Spectral Intelligence pour l'oléiculture</title>
   <meta name="description" content="OleaSense associe imagerie hyperspectrale, satellite, drone et intelligence artificielle pour aider les oléiculteurs et les huileries à décider plus tôt, du verger à l'huile.">
   <meta name="theme-color" content="#123D2E">
-  <link rel="icon" type="image/png" href="assets/icone-application.png">
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+  <link rel="apple-touch-icon" href="assets/oleasense-app-icon-180x180.png">
   <link rel="canonical" href="https://oleasense.com/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -14,7 +17,11 @@
   <meta property="og:title" content="OleaSense — Spectral Intelligence pour l'oléiculture">
   <meta property="og:description" content="Imagerie hyperspectrale, satellite, drone et intelligence artificielle pour décider plus tôt, du verger à l'huile.">
   <meta property="og:url" content="https://oleasense.com/">
+  <meta property="og:image" content="https://oleasense.com/assets/oleasense-og-image-1200x630.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/oleasense-tokens.css">
   <link rel="stylesheet" href="styles.css?v=13">
   <link rel="stylesheet" href="consent.css">
 </head>
@@ -42,7 +49,7 @@
   <header class="site-header" id="entete">
     <div class="container header-inner">
       <a class="brand" href="#accueil" aria-label="OleaSense — accueil">
-        <img src="assets/logo-principal.png" alt="OleaSense — Spectral Intelligence" width="1155" height="425">
+        <img src="assets/logo-principal.png" alt="OleaSense — Spectral Intelligence" width="455" height="180">
       </a>
       <a class="button button-small header-cta" href="#contact">Demander une démonstration</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
@@ -116,10 +123,8 @@
   <main id="contenu">
     <!-- Héro animé -->
     <section id="accueil" class="hero" aria-labelledby="titre-hero">
+      <img class="hero-art" src="assets/oleasense-hero-grove.jpg" alt="" aria-hidden="true" fetchpriority="high">
       <canvas class="hero-canvas" aria-hidden="true"></canvas>
-      <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
-        <source src="assets/hero.mp4" type="video/mp4">
-      </video>
       <div class="hero-shade" aria-hidden="true"></div>
 
       <div class="container hero-grid">
@@ -355,7 +360,7 @@
         </div>
         <div class="cards">
           <article id="solution-field" class="card reveal">
-            <span class="card-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-sprout"/></svg></span>
+            <span class="card-icon"><img class="card-art-icon" src="assets/ui-icons/03-seedling-growth.png" alt="" loading="lazy"></span>
             <h3>OleaSense Field</h3>
             <p class="card-tag">Pour le verger</p>
             <ul>
@@ -366,7 +371,7 @@
             </ul>
           </article>
           <article id="solution-mill" class="card reveal">
-            <span class="card-icon card-icon-teal"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-flask"/></svg></span>
+            <span class="card-icon card-icon-teal"><img class="card-art-icon" src="assets/ui-icons/04-spectral-network.png" alt="" loading="lazy"></span>
             <h3>OleaSense Mill</h3>
             <p class="card-tag">Pour l'huilerie</p>
             <ul>
@@ -378,7 +383,7 @@
           </article>
           <article id="solution-bridge" class="card reveal">
             <span id="solution-pont" aria-hidden="true"></span>
-            <span class="card-icon card-icon-gold"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-layers"/></svg></span>
+            <span class="card-icon card-icon-gold"><img class="card-art-icon" src="assets/ui-icons/08-cloud-sync.png" alt="" loading="lazy"></span>
             <h3>OleaSense Bridge</h3>
             <p class="card-tag">Pour toute la filière</p>
             <ul>
@@ -589,7 +594,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <img class="footer-logo" src="assets/logo-sur-fond-vert.png" alt="OleaSense — Spectral Intelligence" width="523" height="223">
+      <img class="footer-logo" src="assets/logo-sur-fond-vert.png" alt="OleaSense — Spectral Intelligence" width="275" height="140">
       <p>Plateforme de diagnostic hyperspectral et d'intelligence artificielle pour l'oléiculture.</p>
       <nav aria-label="Pied de page">
         <ul>

@@ -1,0 +1,23 @@
+/* OleaSense Design Tokens — Reference Visual Identity */
+:root {
+  /* Core Palette */
+  --olea-deep-green: #123D2E;
+  --olea-very-deep-green: #0B2A20;
+  --olea-olive: #6F963F;
+  --olea-spectral-green: #079A79;
+  --olea-petrol-blue: #087C91;
+  --olea-soft-gold: #D9AA36;
+  --olea-cream-bg: #FAF9F5;
+
+  /* Spectral Gradient */
+  --olea-spectral-gradient: linear-gradient(
+    90deg,
+    #123D2E 0%,
+    #079A79 35%,
+    #087C91 65%,
+    #D9AA36 100%
+  );
+
+  /* Typography */
+  --olea-font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
