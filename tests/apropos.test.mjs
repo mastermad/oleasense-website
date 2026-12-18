@@ -42,8 +42,13 @@ test('CA3 : formulaire de contact mailto avec champs étiquetés et requis', () 
   assert.doesNotMatch(form, /https?:\/\//);
   assert.doesNotMatch(html, /fetch\(/);
   const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map(match => match[0]);
-  assert.equal(scripts.length, 2);
-  for (const tag of scripts) assert.match(tag, /^<script src="(menu|script)\.js\?v=\d+" defer>$/);
+  assert.equal(scripts.length, 4);
+  assert.deepEqual(scripts, [
+    '<script src="consent.js" defer>',
+    '<script src="menu.js?v=2" defer>',
+    '<script src="script.js?v=11" defer>',
+    '<script type="module" src="/cloudflare-analytics.mjs?v=1">'
+  ]);
   assert.doesNotMatch(html, /<script\b[^>]*>[^<]+<\/script>/);
 });
 

@@ -14,6 +14,11 @@ const read = name => readFileSync(join(docs, name), 'utf8');
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
 const DEMO = [{ id: 'analytics', label: 'Mesure d’audience (démonstration)', description: 'illustration' }];
+const ANALYTICS = [{
+  id: 'analytics',
+  label: 'Mesure d’audience',
+  description: 'statistiques agrégées Cloudflare Web Analytics, sans cookies'
+}];
 
 const memoryStorage = (initial = {}) => {
   const data = { ...initial };
@@ -75,15 +80,15 @@ test('CA1 : TTL de 180 jours et clé de stockage', () => {
   assert.equal(consent.CONSENT_KEY, 'oleasense_consent');
 });
 
-test('CA1 : getCategories — registre vide par défaut, démo filtrée', () => {
-  assert.deepEqual(consent.getCategories(undefined), []);
-  assert.deepEqual(consent.getCategories({}), []);
-  assert.deepEqual(consent.getCategories({ __OLEASENSE_CONSENT_DEMO__: 'x' }), []);
+test('CA1 : getCategories — registre Analytics par défaut, démo filtrée et dédupliquée', () => {
+  assert.deepEqual(consent.getCategories(undefined), ANALYTICS);
+  assert.deepEqual(consent.getCategories({}), ANALYTICS);
+  assert.deepEqual(consent.getCategories({ __OLEASENSE_CONSENT_DEMO__: 'x' }), ANALYTICS);
   const out = consent.getCategories({ __OLEASENSE_CONSENT_DEMO__: [null, { id: '', label: 'a' }, { id: 'a' }, { id: 'ok', label: 'L' }, DEMO[0]] });
-  assert.deepEqual(out, [{ id: 'ok', label: 'L', description: '' }, DEMO[0]]);
+  assert.deepEqual(out, [...ANALYTICS, { id: 'ok', label: 'L', description: '' }]);
 });
 
-test('CA1 : shouldShowBanner faux si registre vide, vrai sans choix', () => {
+test('CA1 : shouldShowBanner faux sans catégorie, vrai sans choix', () => {
   assert.equal(consent.shouldShowBanner([], null), false);
   assert.equal(consent.shouldShowBanner(DEMO, null), true);
   assert.equal(consent.shouldShowBanner(DEMO, { savedAt: NOW, choices: {} }), false);
@@ -119,12 +124,12 @@ test('CA1 : stockage indisponible toléré', () => {
   assert.equal(consent.saveConsent(broken, {}, NOW), null);
 });
 
-test('CA1/CA4 : initConsent sans catégorie — aucun bandeau, bouton masqué, rien stocké', () => {
+test('CA1/CA4 : initConsent affiche le choix Analytics par défaut', () => {
   const win = fakeWin();
   const r = consent.initConsent(win, NOW);
-  assert.deepEqual(r, { categories: [], shown: false });
-  assert.equal(win.document.body.children.length, 0);
-  assert.ok(win.document.manage.hasAttribute('hidden'));
+  assert.deepEqual(r, { categories: ANALYTICS, shown: true });
+  assert.equal(win.document.body.children.length, 1);
+  assert.ok(!win.document.manage.hasAttribute('hidden'));
   assert.deepEqual(win.localStorage.data, {});
   assert.equal(win.OLEASENSE_CONSENT, undefined);
 });
@@ -222,8 +227,7 @@ test('CA1/CA2 : chaque page a le bouton de préférences, consent.js et le lien 
   for (const p of pages) {
     const html = read(p);
     assert.match(html, /<button type="button" id="consent-manage"[^>]*\shidden>/, p);
-    if (p !== 'a-propos.html') assert.match(html, /<script src="consent\.js" defer>/, p);
-    else assert.doesNotMatch(html, /consent\.js/, p);
+    assert.match(html, /<script src="consent\.js" defer>/, p);
     assert.match(html, /<link rel="stylesheet" href="consent\.css">/, p);
     assert.match(html, /href="politique-confidentialite\.html"/, p);
   }

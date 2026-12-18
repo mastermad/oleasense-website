@@ -386,8 +386,8 @@
             demande et intérêt légitime à répondre aux sollicitations.
           </li>
           <li>
-            Éléments non essentiels (mesure d'audience, par exemple) : votre
-            consentement, uniquement s'ils sont un jour mis en place.
+            Mesure d'audience avec Cloudflare Web Analytics : votre
+            consentement préalable.
           </li>
         </ul>
 
@@ -429,12 +429,14 @@
 
         <h2>Cookies et traceurs</h2>
         <p id="separation-consentements">
-          Ce site ne dépose aucun cookie ni traceur non essentiel et n'utilise
-          aucune ressource externe. Les consentements facultatifs aux cookies ou
-          traceurs sont distincts des données métier nécessaires au
-          fonctionnement du compte. Si de tels outils étaient ajoutés, ils
-          seraient activés uniquement après votre accord, via un bandeau
-          permettant de tout refuser, tout accepter ou personnaliser.
+          Ce site ne dépose aucun cookie de mesure d'audience. En production,
+          Cloudflare Web Analytics peut fournir des statistiques agrégées de
+          fréquentation, sans profil individuel, uniquement après votre accord.
+          Le service est chargé depuis
+          <code>static.cloudflareinsights.com</code> et transmet des mesures
+          techniques agrégées à <code>cloudflareinsights.com</code>. Il n'est pas
+          activé sur localhost ni sur les environnements de prévisualisation.
+          Un bandeau permet de tout refuser, tout accepter ou personnaliser.
         </p>
         <p>
           Votre choix est mémorisé uniquement dans le stockage local de votre
@@ -466,5 +468,6 @@
     <script src="consent.js" defer></script>
     <script src="menu.js?v=2" defer></script>
     <script src="script.js?v=11" defer></script>
+    <script type="module" src="/cloudflare-analytics.mjs?v=1"></script>
   </body>
 </html>

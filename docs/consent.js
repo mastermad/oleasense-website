@@ -2,9 +2,9 @@
  * Gestion du consentement (US-928).
  *
  * Logique pure exposée sous `window.OleaConsent` et via `module.exports` pour les tests Node.
- * Le bandeau n'apparaît que s'il existe au moins une catégorie non essentielle (registre vide
- * aujourd'hui : le site ne dépose aucun cookie ni traceur). Le choix est mémorisé uniquement
- * dans le stockage local du navigateur, pour 180 jours. Aucune requête réseau.
+ * Le bandeau n'apparaît que s'il existe au moins une catégorie non essentielle.
+ * Le choix est mémorisé uniquement dans le stockage local du navigateur, pour 180 jours.
+ * Aucune requête réseau n'est effectuée par ce module.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -17,20 +17,27 @@
   var DAY_MS = 24 * 60 * 60 * 1000;
 
   /**
-   * Registre des catégories non essentielles (vide : aucun traceur utilisé).
-   * Un crochet de démonstration `win.__OLEASENSE_CONSENT_DEMO__` (tableau) permet de tester le bandeau.
+   * Registre des catégories non essentielles.
+   * Un crochet de démonstration `win.__OLEASENSE_CONSENT_DEMO__` (tableau) permet d'ajouter
+   * des catégories pendant les tests.
    *
    * @param {object} [win] fenêtre.
    * @returns {{id: string, label: string, description: string}[]} catégories valides.
    */
   function getCategories(win) {
+    var categories = [{
+      id: 'analytics',
+      label: 'Mesure d’audience',
+      description: 'statistiques agrégées Cloudflare Web Analytics, sans cookies'
+    }];
     var demo = win && win.__OLEASENSE_CONSENT_DEMO__;
-    if (!Array.isArray(demo)) return [];
-    return demo.filter(function (c) {
-      return c && typeof c.id === 'string' && c.id !== '' && typeof c.label === 'string';
+    if (!Array.isArray(demo)) return categories;
+    return categories.concat(demo.filter(function (c) {
+      return c && typeof c.id === 'string' && c.id !== '' && typeof c.label === 'string'
+        && !categories.some(function (category) { return category.id === c.id; });
     }).map(function (c) {
       return { id: c.id, label: c.label, description: typeof c.description === 'string' ? c.description : '' };
-    });
+    }));
   }
 
   /**
@@ -111,7 +118,13 @@
 
   /** Expose le choix aux autres scripts (`window.OLEASENSE_CONSENT`). */
   function publish(win, consent) {
-    if (win && consent) win.OLEASENSE_CONSENT = consent.choices;
+    if (!win || !consent) return;
+    win.OLEASENSE_CONSENT = consent.choices;
+    if (typeof win.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
+      win.dispatchEvent(new win.CustomEvent('oleasense:consent-change', {
+        detail: { choices: consent.choices }
+      }));
+    }
   }
 
   function el(doc, tag, attrs, text) {

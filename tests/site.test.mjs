@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasAnalyticsConsent, initCloudflareWebAnalytics, loadCloudflareWebAnalytics, shouldLoadCloudflareWebAnalytics } from '../docs/cloudflare-analytics.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 
@@ -195,4 +196,97 @@ for (const page of pages) {
       assert.fail(`ressource externe chargée : ${value} (héberger localement)`);
     }
   });
+
+  test(`${rel(page)} : le chargeur d'analyse est centralisé`, () => {
+    if (rel(page) === '404.html') {
+      assert.doesNotMatch(html, /cloudflare-analytics\.mjs/i);
+    } else {
+      assert.match(html, /<script type="module" src="\/cloudflare-analytics\.mjs\?v=1"><\/script>/i);
+      assert.ok(html.search(/consent\.js/) < html.search(/cloudflare-analytics\.mjs/));
+    }
+  });
 }
+
+test('Cloudflare Web Analytics se charge uniquement en production HTTPS', () => {
+  assert.equal(shouldLoadCloudflareWebAnalytics('oleasense.com', 'https:'), true);
+  assert.equal(shouldLoadCloudflareWebAnalytics('WWW.OLEASENSE.COM', 'https:'), true);
+  assert.equal(shouldLoadCloudflareWebAnalytics('oleasense.com', 'http:'), false);
+  assert.equal(shouldLoadCloudflareWebAnalytics('localhost', 'https:'), false);
+  assert.equal(shouldLoadCloudflareWebAnalytics('oleasense-github.pages.dev', 'https:'), false);
+});
+
+test('Cloudflare Web Analytics exige le consentement explicite', () => {
+  assert.equal(hasAnalyticsConsent({ analytics: true }), true);
+  for (const consent of [undefined, null, {}, { analytics: false }, { analytics: 'true' }]) {
+    assert.equal(hasAnalyticsConsent(consent), false);
+  }
+});
+
+test('Cloudflare Web Analytics injecte le beacon une seule fois après consentement', () => {
+  const appended = [];
+  const document = {
+    getElementById: () => null,
+    createElement: tag => ({
+      tag,
+      setAttribute(name, value) { this[name] = value; }
+    }),
+    head: { appendChild: script => appended.push(script) }
+  };
+  const script = loadCloudflareWebAnalytics(
+    document,
+    { hostname: 'oleasense.com', protocol: 'https:' },
+    { analytics: true }
+  );
+
+  assert.equal(script, appended[0]);
+  assert.equal(script.tag, 'script');
+  assert.equal(script.defer, true);
+  assert.equal(script.src, 'https://static.cloudflareinsights.com/beacon.min.js');
+  assert.deepEqual(JSON.parse(script['data-cf-beacon']), { token: '3658fe6ae1c54cb78a4174ba87d28146' });
+  assert.equal(loadCloudflareWebAnalytics({
+    ...document,
+    getElementById: id => id === 'cloudflare-web-analytics' ? script : null
+  }, { hostname: 'oleasense.com', protocol: 'https:' }, { analytics: true }), null);
+});
+
+test('Cloudflare Web Analytics ne crée aucun script hors production ou sans consentement', () => {
+  const document = {
+    getElementById: () => assert.fail('le DOM ne doit pas être interrogé'),
+    createElement: () => assert.fail('aucun script ne doit être créé'),
+    head: { appendChild: () => assert.fail('aucun script ne doit être ajouté') }
+  };
+
+  assert.equal(loadCloudflareWebAnalytics(
+    document,
+    { hostname: '127.0.0.1', protocol: 'http:' },
+    { analytics: true }
+  ), null);
+  assert.equal(loadCloudflareWebAnalytics(
+    document,
+    { hostname: 'oleasense.com', protocol: 'https:' },
+    { analytics: false }
+  ), null);
+});
+
+test('Cloudflare Web Analytics réagit à un consentement accordé', () => {
+  const listeners = {};
+  const appended = [];
+  const window = {
+    OLEASENSE_CONSENT: { analytics: false },
+    location: { hostname: 'oleasense.com', protocol: 'https:' },
+    document: {
+      getElementById: () => null,
+      createElement: tag => ({
+        tag,
+        setAttribute(name, value) { this[name] = value; }
+      }),
+      head: { appendChild: script => appended.push(script) }
+    },
+    addEventListener: (name, listener) => { listeners[name] = listener; }
+  };
+
+  initCloudflareWebAnalytics(window);
+  assert.equal(appended.length, 0);
+  listeners['oleasense:consent-change']({ detail: { choices: { analytics: true } } });
+  assert.equal(appended.length, 1);
+});
