@@ -6,14 +6,14 @@
       "nom": "Solo",
       "prixMensuelHT": 49,
       "description": "Pour un oléiculteur qui suit un domaine de taille modeste.",
-      "inclus": ["Diagnostic par parcelle", "Alertes SMS", "Application installable"]
+      "inclus": ["Diagnostic par parcelle", "Bilan carbone indicatif du domaine", "Alertes SMS", "Application installable"]
     },
     {
       "id": "premium",
       "nom": "Premium",
       "prixMensuelHT": 129,
       "description": "Pour un domaine de taille moyenne qui croise plusieurs sources.",
-      "inclus": ["Tout Solo", "Imagerie satellite et drone", "Historique des indicateurs"]
+      "inclus": ["Tout Solo", "Imagerie satellite", "Historique des indicateurs"]
     },
     {
       "id": "moulinier-coop",

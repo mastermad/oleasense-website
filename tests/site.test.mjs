@@ -81,6 +81,21 @@ test('index : ancre Bridge, sans renvoi vers le calcul de gain', () => {
   assert.doesNotMatch(html, /offres-renvoi-gain|simulations\.html#gain/);
 });
 
+test('contenu : bilan carbone présenté, aucune référence aux drones', () => {
+  const html = readDoc('index.html');
+  const offers = JSON.parse(readDoc('data/offres.json'));
+  assert.match(html, /bilan carbone/i);
+  assert.ok(offers.offres.some(offre => offre.inclus.some(item => /bilan carbone/i.test(item))));
+
+  for (const file of [
+    ...pages,
+    join(root, 'data', 'offres.json')
+  ]) {
+    const content = readFileSync(file, 'utf8');
+    assert.doesNotMatch(content, /\bdrone\b/i, rel(file));
+  }
+});
+
 const css = readDoc('styles.css');
 const rootVar = name => new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1].trim();
 
