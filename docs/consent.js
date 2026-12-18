@@ -145,8 +145,10 @@
    */
   function buildBanner(doc, categories, onSave, onClose) {
     var banner = el(doc, 'section', { id: 'consent-banner', class: 'consent-banner', role: 'region', 'aria-label': 'Choix de confidentialité' });
-    banner.appendChild(el(doc, 'h2', { class: 'consent-title' }, 'Votre vie privée'));
-    banner.appendChild(el(doc, 'p', {}, 'Vous choisissez les usages optionnels. Vous pouvez modifier votre choix à tout moment depuis le pied de page.'));
+    var copy = el(doc, 'div', { class: 'consent-copy' });
+    copy.appendChild(el(doc, 'h2', { class: 'consent-title' }, 'Votre vie privée'));
+    copy.appendChild(el(doc, 'p', {}, 'Choisissez les usages optionnels. Vos préférences restent modifiables depuis le pied de page.'));
+    banner.appendChild(copy);
 
     var list = el(doc, 'div', { class: 'consent-details', id: 'consent-details', hidden: '' });
     var boxes = [];
@@ -168,9 +170,9 @@
     list.appendChild(save);
 
     var actions = el(doc, 'div', { class: 'consent-actions' });
-    var reject = el(doc, 'button', { type: 'button', class: 'button button-small', id: 'consent-reject' }, 'Tout refuser');
-    var accept = el(doc, 'button', { type: 'button', class: 'button button-small', id: 'consent-accept' }, 'Tout accepter');
-    var custom = el(doc, 'button', { type: 'button', class: 'button button-small button-outline', id: 'consent-customize', 'aria-expanded': 'false', 'aria-controls': 'consent-details' }, 'Personnaliser');
+    var reject = el(doc, 'button', { type: 'button', class: 'button button-small button-consent-secondary', id: 'consent-reject' }, 'Tout refuser');
+    var accept = el(doc, 'button', { type: 'button', class: 'button button-small button-gold', id: 'consent-accept' }, 'Tout accepter');
+    var custom = el(doc, 'button', { type: 'button', class: 'button button-small button-consent-secondary', id: 'consent-customize', 'aria-expanded': 'false', 'aria-controls': 'consent-details' }, 'Personnaliser');
     reject.addEventListener('click', function () { onSave(rejectAll(categories)); });
     accept.addEventListener('click', function () { onSave(acceptAll(categories)); });
     custom.addEventListener('click', function () {
@@ -209,10 +211,15 @@
     function close() {
       var b = doc.getElementById('consent-banner');
       if (b && b.parentNode) b.parentNode.removeChild(b);
-      if (manage && typeof manage.focus === 'function') manage.focus();
+      if (restoreManageFocus && manage && typeof manage.focus === 'function') {
+        manage.focus({ preventScroll: true });
+      }
+      restoreManageFocus = false;
     }
-    function open() {
+    var restoreManageFocus = false;
+    function open(fromManage) {
       if (doc.getElementById('consent-banner')) return;
+      restoreManageFocus = fromManage === true;
       var banner = buildBanner(doc, categories, function (choices) {
         var saved = saveConsent(storage, choices, Date.now());
         publish(win, saved || { choices: choices });
@@ -226,7 +233,7 @@
     if (manage) {
       if (categories.length > 0) {
         manage.removeAttribute('hidden');
-        manage.addEventListener('click', open);
+        manage.addEventListener('click', function () { open(true); });
       } else {
         manage.setAttribute('hidden', '');
       }

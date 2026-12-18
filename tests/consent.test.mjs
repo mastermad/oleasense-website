@@ -33,6 +33,7 @@ class FakeNode {
   constructor(tag, doc) {
     this.tag = tag; this.doc = doc; this.attrs = {}; this.children = []; this.parentNode = null;
     this.listeners = {}; this.textContent = ''; this.checked = false; this.focused = false;
+    this.focusOptions = null;
   }
   setAttribute(k, v) { this.attrs[k] = String(v); }
   hasAttribute(k) { return k in this.attrs; }
@@ -41,7 +42,7 @@ class FakeNode {
   removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; }
   addEventListener(t, fn) { this.listeners[t] = fn; }
   fire(t, e) { this.listeners[t]?.(e); }
-  focus() { this.focused = true; }
+  focus(options) { this.focused = true; this.focusOptions = options; }
   walk() { return this.children.flatMap(c => [c, ...c.walk()]); }
   querySelector(sel) { return this.walk().find(n => n.tag === sel) ?? null; }
 }
@@ -148,7 +149,7 @@ test('CA1 : initConsent avec catégorie — bandeau à 3 boutons, refuser persis
   assert.equal(byId(win, 'consent-banner'), null);
   assert.equal(JSON.parse(win.localStorage.data[consent.CONSENT_KEY]).choices.analytics, false);
   assert.deepEqual(win.OLEASENSE_CONSENT, { analytics: false });
-  assert.ok(win.document.manage.focused);
+  assert.equal(win.document.manage.focused, false);
 });
 
 test('CA1 : accepter tout, puis rechargement sans bandeau et exposition du choix', () => {
@@ -204,6 +205,8 @@ test('CA1 : le pied de page rouvre le bandeau, sans doublon ; Échap ferme', () 
   assert.ok(byId(win, 'consent-banner'));
   banner.fire('keydown', { key: 'Escape' });
   assert.equal(byId(win, 'consent-banner'), null);
+  assert.equal(win.document.manage.focused, true);
+  assert.deepEqual(win.document.manage.focusOptions, { preventScroll: true });
 });
 
 test('CA1 : choix expiré — bandeau réaffiché', () => {

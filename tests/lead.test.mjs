@@ -17,12 +17,12 @@ const valide = {
 };
 
 test('CA1 : le formulaire expose les champs, le consentement et le champ piège', () => {
-  assert.match(html, /<form id="lead-form"/);
+  assert.match(html, /<form\s+id="lead-form"/);
   for (const n of ['name', 'email', 'phone', 'domainName', 'surfaceHa', 'location', 'consent', 'website']) {
     assert.match(html, new RegExp('name="' + n + '"'));
   }
   assert.match(html, /class="lead-trap" aria-hidden="true"/);
-  assert.match(html, /id="lead-website" name="website" type="text" tabindex="-1"/);
+  assert.match(html, /id="lead-website"\s+name="website"\s+type="text"\s+tabindex="-1"/);
   assert.match(html, /id="lead-erreur"[^>]*role="alert"/);
   assert.match(html, /mailto:contact@oleasense\.com/);
   assert.equal((html.match(/<h1/g) || []).length, 1);
@@ -32,7 +32,8 @@ test('CA8 : scripts locaux, config relative, aucune ressource externe', () => {
   assert.match(html, /<script src="config\.js" defer>/);
   assert.match(html, /<script src="lead\.js" defer>/);
   assert.match(html, /script\.js\?v=11/);
-  assert.match(read('config.js'), /apiBaseUrl: ''/);
+  assert.match(read('config.js'), /oleasense\.com/);
+  assert.match(read('config.js'), /https:\/\/app\.oleasense\.com/);
   for (const f of ['lead.js', 'config.js', 'confirmation.html']) {
     assert.doesNotMatch(read(f), /https?:\/\/(?!oleasense\.com)/);
     assert.doesNotMatch(read(f), /document\.cookie|localStorage|sessionStorage/);
@@ -79,6 +80,8 @@ test('leadUrl : base configurable', () => {
 test('messageErreurHttp', () => {
   assert.match(lead.messageErreurHttp(429), /Trop de demandes/);
   assert.match(lead.messageErreurHttp(400), /invalides/);
+  assert.match(lead.messageErreurHttp(408), /trop de temps/);
+  assert.match(lead.messageErreurHttp(413), /trop volumineuse/);
   assert.match(lead.messageErreurHttp(500), /échoué/);
 });
 
@@ -90,6 +93,8 @@ test('submitLead : POST JSON, succès, erreur HTTP et réseau', async () => {
   assert.equal(appel[1].method, 'POST');
   assert.equal(appel[1].headers['Content-Type'], 'application/json');
   assert.equal(appel[1].body, '{"a":1}');
+  assert.equal(appel[1].credentials, 'same-origin');
+  assert.equal(appel[1].redirect, 'error');
   const ko = await lead.submitLead({}, {}, () => Promise.resolve({ ok: false, status: 429 }));
   assert.equal(ko.ok, false);
   assert.match(ko.erreur, /Trop de demandes/);
@@ -103,7 +108,32 @@ test('submitLead : le corps de la réponse est lu avant de conclure', async () =
   assert.deepEqual(await lead.submitLead({}, {}, () => Promise.resolve(rep)), { ok: true });
   assert.equal(lu, true);
   const illisible = { ok: true, status: 201, text: () => Promise.reject(new Error('x')) };
-  assert.deepEqual(await lead.submitLead({}, {}, () => Promise.resolve(illisible)), { ok: true });
+  assert.equal((await lead.submitLead({}, {}, () => Promise.resolve(illisible))).ok, false);
+});
+
+test('submitLead : erreurs de validation serveur remontées sans exposer le corps brut', async () => {
+  const rep = {
+    ok: false,
+    status: 400,
+    text: () => Promise.resolve('{"errors":{"email":"Adresse invalide"}}')
+  };
+  const result = await lead.submitLead({}, {}, () => Promise.resolve(rep));
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.erreurs, { email: 'Adresse invalide' });
+});
+
+test('submitLead : timeout converti en erreur réseau', async () => {
+  const result = await lead.submitLead({}, {}, (url, options) => new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+  }), 5);
+  assert.equal(result.ok, false);
+  assert.match(result.erreur, /échoué/);
+});
+
+test('submitLead : exception synchrone convertie en erreur réseau', async () => {
+  const result = await lead.submitLead({}, {}, () => { throw new Error('x'); });
+  assert.equal(result.ok, false);
+  assert.match(result.erreur, /échoué/);
 });
 
 function fakeDom(values) {
@@ -112,7 +142,13 @@ function fakeDom(values) {
   const elements = {};
   for (const n of ['name', 'email', 'phone', 'domainName', 'surfaceHa', 'location', 'website']) elements[n] = { ...mk(), value: values[n] || '' };
   elements.consent = { ...mk(), checked: values.consent === true };
-  const bouton = { disabled: false };
+  const bouton = {
+    disabled: false,
+    textContent: 'Envoyer ma demande',
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; }
+  };
   const zone = { hidden: true, children: [], textContent: '', appendChild(c) { this.children.push(c.textContent); } };
   const form = { elements, addEventListener: (e, f) => { listeners[e] = f; }, querySelector: () => bouton };
   const doc = { getElementById: id => (id === 'lead-form' ? form : zone), createElement: () => ({ textContent: '' }) };
@@ -158,8 +194,28 @@ test('initForm : échec serveur affiche l\'erreur et réactive le bouton', async
   lead.initForm(d.doc, win);
   d.listeners.submit({ preventDefault() {} });
   assert.equal(d.bouton.disabled, true);
+  assert.equal(d.bouton.textContent, 'Envoi en cours…');
+  assert.equal(d.bouton.attrs['aria-busy'], 'true');
   await new Promise(r => setImmediate(r));
   assert.equal(d.bouton.disabled, false);
+  assert.equal(d.bouton.textContent, 'Envoyer ma demande');
+  assert.equal(d.bouton.attrs['aria-busy'], undefined);
   assert.equal(d.zone.hidden, false);
   assert.match(d.zone.children[0], /Trop de demandes/);
+});
+
+test('initForm : un second envoi est ignoré pendant la requête', async () => {
+  const d = fakeDom(valide);
+  let calls = 0;
+  lead.initForm(d.doc, {
+    fetch: () => {
+      calls++;
+      return new Promise(() => {});
+    },
+    location: { assign() {} }
+  });
+  d.listeners.submit({ preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+  d.listeners.submit({ preventDefault() {} });
+  assert.equal(calls, 1);
 });

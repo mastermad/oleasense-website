@@ -1,2 +1,5 @@
-/* Base d'URL de l'API publique : vide = même origine (relayée par nginx sous /api/). */
-window.OLEASENSE_CONFIG = { apiBaseUrl: '' };
+/* En local et sur nginx, l'API reste en même origine. GitHub Pages appelle l'API applicative publique. */
+var publicSite = /^(www\.)?oleasense\.com$/i.test(window.location.hostname);
+window.OLEASENSE_CONFIG = {
+  apiBaseUrl: publicSite ? 'https://app.oleasense.com' : ''
+};

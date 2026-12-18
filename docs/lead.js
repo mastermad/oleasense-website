@@ -90,6 +90,8 @@
   function messageErreurHttp(status) {
     if (status === 429) return 'Trop de demandes depuis votre connexion. Réessayez dans quelques minutes.';
     if (status === 400) return 'Certaines informations sont invalides. Vérifiez le formulaire et réessayez.';
+    if (status === 408 || status === 504) return 'Le serveur met trop de temps à répondre. Réessayez dans quelques instants.';
+    if (status === 413) return 'La demande est trop volumineuse. Vérifiez les informations saisies.';
     return 'L\'envoi a échoué. Réessayez plus tard ou écrivez-nous par e-mail.';
   }
 
@@ -101,19 +103,36 @@
    * @param {Function} fetchImpl implémentation de `fetch` (injectable pour les tests)
    * @returns {Promise<{ok: boolean, erreur?: string}>}
    */
-  function submitLead(payload, config, fetchImpl) {
-    return fetchImpl(leadUrl(config), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (rep) {
-      // Le corps est lu avant toute redirection : la navigation abandonnerait sinon la réponse en cours.
-      var corps = typeof rep.text === 'function' ? rep.text().catch(function () { return ''; }) : Promise.resolve('');
-      return corps.then(function () {
-        return rep.ok ? { ok: true } : { ok: false, erreur: messageErreurHttp(rep.status) };
+  function submitLead(payload, config, fetchImpl, timeoutMs) {
+    var delay = typeof timeoutMs === 'number' ? timeoutMs : 15000;
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, delay) : null;
+    return Promise.resolve().then(function () {
+      return fetchImpl(leadUrl(config), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        signal: controller ? controller.signal : undefined
       });
-    }, function () {
+    }).then(function (rep) {
+      var corps = typeof rep.text === 'function' ? rep.text() : Promise.resolve('');
+      return corps.then(function (body) {
+        if (rep.ok) return { ok: true };
+        var parsed;
+        try { parsed = body ? JSON.parse(body) : null; } catch (e) { parsed = null; }
+        var result = { ok: false, erreur: messageErreurHttp(rep.status) };
+        if (parsed && parsed.errors && typeof parsed.errors === 'object') {
+          result.erreurs = parsed.errors;
+        }
+        return result;
+      });
+    }).catch(function () {
       return { ok: false, erreur: messageErreurHttp(0) };
+    }).finally(function () {
+      if (timer !== null) clearTimeout(timer);
     });
   }
 
@@ -123,6 +142,8 @@
     var zone = doc.getElementById('lead-erreur');
     var bouton = form.querySelector('button[type="submit"]');
     var champs = ['name', 'email', 'phone', 'domainName', 'surfaceHa', 'location', 'consent'];
+    var libelleBouton = bouton.textContent;
+    var envoiEnCours = false;
 
     function lire() {
       var v = {};
@@ -137,6 +158,7 @@
     function afficher(erreurs) {
       champs.forEach(function (c) {
         var el = form.elements[c];
+        if (!el) return;
         if (erreurs[c]) el.setAttribute('aria-invalid', 'true');
         else el.removeAttribute('aria-invalid');
       });
@@ -152,6 +174,7 @@
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (envoiEnCours) return;
       var values = lire();
       var r = validateLead(values);
       if (!r.ok) {
@@ -161,14 +184,20 @@
         return;
       }
       afficher({});
+      envoiEnCours = true;
       bouton.disabled = true;
+      bouton.textContent = 'Envoi en cours…';
+      bouton.setAttribute('aria-busy', 'true');
       submitLead(buildPayload(values), win.OLEASENSE_CONFIG, win.fetch.bind(win)).then(function (res) {
         if (res.ok) {
           win.location.assign('confirmation.html');
           return;
         }
+        envoiEnCours = false;
         bouton.disabled = false;
-        afficher(res.erreur);
+        bouton.textContent = libelleBouton;
+        bouton.removeAttribute('aria-busy');
+        afficher(res.erreurs || res.erreur);
       });
     });
   }

@@ -1199,13 +1199,6 @@
             novalidate
             aria-labelledby="titre-contact"
           >
-            <div
-              id="lead-erreur"
-              class="lead-erreur"
-              role="alert"
-              tabindex="-1"
-              hidden
-            ></div>
             <div class="lead-field">
               <label for="lead-name">Nom</label>
               <input
@@ -1215,6 +1208,7 @@
                 required
                 maxlength="150"
                 autocomplete="name"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-field">
@@ -1226,6 +1220,9 @@
                 required
                 maxlength="254"
                 autocomplete="email"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-field">
@@ -1237,6 +1234,8 @@
                 required
                 maxlength="20"
                 autocomplete="tel"
+                inputmode="tel"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-field">
@@ -1248,6 +1247,7 @@
                 required
                 maxlength="150"
                 autocomplete="organization"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-field">
@@ -1258,7 +1258,9 @@
                 type="text"
                 inputmode="decimal"
                 required
+                pattern="[0-9]+([.,][0-9]+)?"
                 autocomplete="off"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-field">
@@ -1270,6 +1272,7 @@
                 required
                 maxlength="150"
                 autocomplete="address-level2"
+                aria-describedby="lead-erreur"
               />
             </div>
             <div class="lead-trap" aria-hidden="true">
@@ -1288,6 +1291,7 @@
                 name="consent"
                 type="checkbox"
                 required
+                aria-describedby="lead-erreur"
               />
               <label for="lead-consent"
                 >J'accepte que mes données soient utilisées par OleaSense pour
@@ -1300,6 +1304,13 @@
                 Envoyer ma demande
               </button>
             </div>
+            <div
+              id="lead-erreur"
+              class="lead-erreur"
+              role="alert"
+              tabindex="-1"
+              hidden
+            ></div>
           </form>
           <div class="hero-actions">
             <a
